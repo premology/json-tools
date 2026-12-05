@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JSON Tools — Format, Validate & Minify JSON</title>
+<meta name="description" content="Free online JSON formatter, validator and minifier. Runs 100% in your browser." />
+<style>
+  :root{--bg:#0b0e14;--card:#121722;--border:#1f2735;--text:#f8fafc;--muted:#94a3b8;--accent:#22d3ee;--err:#ef4444;--ok:#4ade80}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;padding:30px 16px;display:flex;flex-direction:column;align-items:center}
+  h1{font-size:1.9rem;font-weight:800;letter-spacing:-1px} h1 span{color:var(--accent)}
+  .sub{color:var(--muted);margin:6px 0 22px}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:14px}
+  button{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button.primary{background:var(--accent);color:#082f38;border-color:transparent}
+  .panes{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;max-width:1000px}
+  @media (max-width:760px){.panes{grid-template-columns:1fr}}
+  textarea{width:100%;height:380px;background:var(--card);border:1px solid var(--border);border-radius:12px;color:var(--text);padding:14px;font-family:'Courier New',monospace;font-size:.9rem;resize:vertical}
+  textarea:focus{outline:2px solid var(--accent)}
+  #status{margin-top:14px;font-weight:700;min-height:1.4em}
+  #status.ok{color:var(--ok)} #status.err{color:var(--err)}
+  #stats{color:var(--muted);font-size:.88rem;margin-top:2px}
+  footer{margin-top:22px;color:var(--muted);font-size:.85rem}
+</style>
+</head>
+<body>
+  <h1>JSON <span>Tools</span></h1>
+  <p class="sub">Format, validate, and minify JSON — instantly, locally, privately.</p>
+
+  <div class="toolbar">
+    <button class="primary" id="format">Format (pretty)</button>
+    <button id="minify">Minify</button>
+    <button id="validate">Validate only</button>
+    <button id="copy">Copy output</button>
+    <button id="sample">Load sample</button>
+    <button id="clear">Clear</button>
+  </div>
+
+  <div class="panes">
+    <textarea id="input" placeholder='Paste JSON here, e.g. {"name":"premology","tools":["json","qr"]}'></textarea>
+    <textarea id="output" placeholder="Result appears here…" readonly></textarea>
+  </div>
+
+  <div id="status"></div>
+  <div id="stats"></div>
+
+  <footer>Everything runs in your browser — your JSON is never uploaded. MIT License.</footer>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const input = $('input'), output = $('output'), status = $('status'), stats = $('stats');
+
+  function parse() {
+    const raw = input.value;
+    if (!raw.trim()) { status.textContent = 'Input is empty.'; status.className = 'err'; return null; }
+    try {
+      const obj = JSON.parse(raw);
+      status.textContent = '✓ Valid JSON';
+      status.className = 'ok';
+      const keys = (function count(o){ let n=0; if(Array.isArray(o)) o.forEach(v=>n+=count(v)); else if(o&&typeof o==='object'){ n+=Object.keys(o).length; Object.values(o).forEach(v=>n+=count(v)); } return n; })(obj);
+      stats.textContent = 'Size: ' + new Blob([raw]).size + ' bytes · Total keys/elements: ' + keys;
+      return obj;
+    } catch (e) {
+      status.textContent = '✗ ' + e.message;
+      status.className = 'err';
+      stats.textContent = '';
+      return null;
+    }
+  }
+
+  $('format').addEventListener('click', () => { const o = parse(); if (o !== null) output.value = JSON.stringify(o, null, 2); });
+  $('minify').addEventListener('click', () => { const o = parse(); if (o !== null) output.value = JSON.stringify(o); });
+  $('validate').addEventListener('click', () => { parse(); });
+  $('copy').addEventListener('click', async () => { if (output.value) { await navigator.clipboard.writeText(output.value); status.textContent = '✓ Output copied'; status.className = 'ok'; } });
+  $('clear').addEventListener('click', () => { input.value = ''; output.value = ''; status.textContent = ''; stats.textContent = ''; });
+  $('sample').addEventListener('click', () => {
+    input.value = '{"name":"premology","role":"creator","skills":["editing","annotation"],"active":true}';
+    $('format').click();
+  });
+  // Live validation as you type (debounced lightly by the browser's own pace).
+  input.addEventListener('input', () => { if (input.value.trim()) parse(); });
+</script>
+</body>
+</html>
